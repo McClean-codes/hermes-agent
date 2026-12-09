@@ -88,9 +88,13 @@ def _get_tool_categories(tool_name: str) -> list[str]:
 
     # MCP discovery keeps a name→server map outside the registry. Read it only
     # as metadata; the filter has no bearing on authorization or dispatch.
+    # Upstream moved the name→server map from ``tools.mcp_tool._mcp_tool_server_names``
+    # into the MCP store (``tools.mcp.models`` / ``_store.tool_server_names``). Read the
+    # store through its own lock; a missing store just means no MCP category.
     try:
-        from tools import mcp_tool
-        names = getattr(mcp_tool, "_mcp_tool_server_names", {})
+        from tools.mcp import manager as _mcp_manager
+        store = getattr(_mcp_manager, "_store", None)
+        names = getattr(store, "tool_server_names", {}) if store is not None else {}
         if isinstance(names, dict) and name_lower in {str(key).lower() for key in names}:
             categories.append("mcp")
     except Exception:

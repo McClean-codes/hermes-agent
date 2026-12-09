@@ -109,9 +109,10 @@ class TestEffectiveMode:
         assert _resolve_effective_mode("terminal", "all", filt) == "all"
 
     def test_category_aliases_and_runtime_mcp_metadata_are_resolved(self, monkeypatch):
-        from tools import mcp_tool
+        # Upstream keeps the tool→server map in the MCP runtime store, not tools.mcp_tool.
+        from tools.mcp import manager as mcp_manager
 
-        monkeypatch.setitem(mcp_tool._mcp_tool_server_names, "_test_progress_mcp", "server")
+        monkeypatch.setitem(mcp_manager._store.tool_server_names, "_test_progress_mcp", "server")
         assert _resolve_effective_mode("skill_view", "off", {"skill": "all"}) == "all"
         assert _resolve_effective_mode("_test_progress_mcp", "all", {"mcp_tools": "off"}) == "off"
         assert _resolve_effective_mode("ordinary_tool", "off", {"mcp": "all"}) == "off"
