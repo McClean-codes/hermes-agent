@@ -333,6 +333,12 @@ async def _start_gateway_start_control_socket(runner):
         from gateway.relay.link import relay_link_verb
         from gateway.cron_fire import FIRE_VERB, RUN_NOW_VERB, cron_fire_verb, cron_run_now_verb
         from gateway.drain_control import RESTART_WAIT_REASON
+        # auto_decompose-off decomposition: the shared CLI/dashboard backend holds no
+        # adapters, so it asks THIS gateway (which does) for a confirmed instruction
+        # wake. Registered here — independent of the kanban dispatcher — so a gateway
+        # with dispatch_in_gateway=false still delivers; the handler runs on the
+        # socket executor thread and marshals onto the loop.
+        from gateway.kanban_watchers import decompose_instruction_control_verb
         descriptor = runner.session_runtime_descriptor
 
         def _identify_runtime():
@@ -441,11 +447,16 @@ async def _start_gateway_start_control_socket(runner):
         if is_pool_unclaimed():  # a warm-pool slot only: what its claim route asks of this gateway
             from gateway.pool_claim import apply_claim_verb
             pool_verbs["apply-claim"] = apply_claim_verb(runner, _main_loop)
+        # The shared CLI/dashboard backend holds no adapters, so it asks THIS gateway (which does)
+        # for a confirmed instruction wake. Registered independent of the kanban dispatcher so a
+        # gateway with dispatch_in_gateway=false still delivers.
+        from gateway.kanban_watchers import decompose_instruction_control_verb
         _control_server = GatewayControlServer(
             verb_handlers={"pause-for-update": _pause_for_update_handler,
                            "cancel-update-pause": _cancel_update_pause_handler,
                            "identify": _identify_runtime,
                            "rescan-profiles": _rescan_profiles_handler,
+                           "deliver-decompose-instruction": decompose_instruction_control_verb(runner, _main_loop),
                            "migrate-profile-identity": migrate_profile_identity_verb(runner),
                            "unserve-profile": unserve_profile_verb(runner),
                            "serve-profile": serve_profile_verb(runner),
