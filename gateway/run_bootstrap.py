@@ -333,6 +333,12 @@ async def _start_gateway_start_control_socket(runner):
         from gateway.relay.link import relay_link_verb
         from gateway.cron_fire import FIRE_VERB, RUN_NOW_VERB, cron_fire_verb, cron_run_now_verb
         from gateway.drain_control import RESTART_WAIT_REASON
+        # auto_decompose-off decomposition: the shared CLI/dashboard backend holds no
+        # adapters, so it asks THIS gateway (which does) for a confirmed instruction
+        # wake. Registered here — independent of the kanban dispatcher — so a gateway
+        # with dispatch_in_gateway=false still delivers; the handler runs on the
+        # socket executor thread and marshals onto the loop.
+        from gateway.kanban_watchers import decompose_instruction_control_verb
         descriptor = runner.session_runtime_descriptor
 
         def _identify_runtime():

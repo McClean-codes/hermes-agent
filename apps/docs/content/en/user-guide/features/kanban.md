@@ -417,7 +417,7 @@ hermes kanban unblock  t_abc t_def
 hermes kanban block    t_abc "need input" --ids t_def t_hij
 ```
 
-:::note What `archive` accepts
+:::note[What `archive` accepts]
 `archive` protects exactly the work-in-flight statuses **`ready`**, **`running`** and
 **`review`**: a direct attempt on one of them changes nothing and tells you to block it
 first (`hermes kanban block <id> <reason>`, then archive). Every other status archives
@@ -441,7 +441,7 @@ that affects elsewhere is reported through the dependency graph and the archive 
 receipt — other cards are never blocked or mutated on this card's behalf.
 :::
 
-:::note Where an unblocked task lands
+:::note[Where an unblocked task lands]
 `unblock` restores the safe source phase: **`review`** for reviewer-origin work
 whose parents are complete, **`ready`** for implementation work whose parents
 are complete, or **`todo`** while any parent remains open. A `todo` task keeps

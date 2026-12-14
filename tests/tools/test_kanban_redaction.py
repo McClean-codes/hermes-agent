@@ -170,7 +170,7 @@ def test_kanban_create_body_scrubbed_api_key(worker_env):
     secret = "sk-" + "a" * 30
     out = json.loads(kt._handle_create({
         "title": f"rotate {secret} now",
-        "assignee": "test-worker",
+        "assignee": "peer",
         "body": f"complete using {secret}",
     }))
     assert out["ok"] is True
@@ -198,7 +198,7 @@ def test_kanban_create_secret_free_body_passthrough(worker_env):
     body = "Investigate the flaky e2e suite and report findings."
     out = json.loads(kt._handle_create({
         "title": "plain task",
-        "assignee": "test-worker",
+        "assignee": "peer",
         "body": body,
     }))
     assert out["ok"] is True

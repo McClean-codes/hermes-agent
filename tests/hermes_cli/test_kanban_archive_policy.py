@@ -12,6 +12,7 @@ for every caller (CLI, dashboard, agent tool).
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Optional
 
 import pytest
 
@@ -182,9 +183,19 @@ def test_running_is_archivable_only_after_the_worker_is_stopped_and_verified(kan
         assert kb.get_task(conn, tid).status == "running"
 
         signalled = []
+        alive: dict[str, Optional[int]] = {"pid": 4242}
+
+        def _signal(pid, sig):
+            # A fake worker that obeys SIGTERM: after the signal it is no longer observable alive,
+            # so the stop is proven by the same liveness probe the archive gate uses.
+            signalled.append((pid, sig))
+            alive["pid"] = None
+
+        monkeypatch.setattr(kb, "_pid_alive", lambda pid: pid == alive["pid"])
+        monkeypatch.setattr(kbd, "_poll_worker_exit", lambda *a, **k: True)
         assert kb.block_task(
             conn, tid, reason="operator stop",
-            signal_fn=lambda pid, sig: signalled.append((pid, sig)), with_reason=True,
+            signal_fn=_signal, with_reason=True,
         ) == (True, None)
         assert signalled and signalled[0] == (4242, signal_mod.SIGTERM)
         run = kb.latest_run(conn, tid)
@@ -226,6 +237,10 @@ def test_cli_block_surfaces_a_worker_that_could_not_be_stopped(kanban_home, monk
         kbd._set_worker_pid(conn, tid, 4242)
         monkeypatch.setattr(kb, "_pid_alive", lambda _pid: True)
         monkeypatch.setattr(kbd, "_poll_worker_exit", lambda *a, **k: False)
+        # The worker is genuinely unstoppable here: never deliver a real signal to pid 4242
+        # (the live-system guard forbids it), so the stop attempt is a no-op that reports failure.
+        monkeypatch.setattr(kb, "_terminate_reclaimed_worker",
+                            lambda pid, lock, **k: {"termination_attempted": True, "terminated": False})
 
     out = kc.run_slash(f"block {tid} operator stop")
     assert f"Blocked {tid}" in out and "[!]" in out and "cannot be proven stopped" in out, out
